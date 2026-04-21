@@ -49,10 +49,12 @@ jobs:
       - name: Compute version
         id: version
         run: |
+          CHART_NAME=$(grep '^name:' Chart.yaml | awk '{print $2}')
           CHART_VERSION=$(grep '^version:' Chart.yaml | awk '{print $2}')
           BRANCH=$(echo "${{ github.head_ref }}" | sed 's/[^a-zA-Z0-9]/-/g' | sed 's/-\+/-/g' | sed 's/^-//;s/-$//')
+          echo "chart_name=${CHART_NAME}" >> "$GITHUB_OUTPUT"
           echo "version=${CHART_VERSION}-${BRANCH}" >> "$GITHUB_OUTPUT"
-          echo "Chart version: ${CHART_VERSION}, branch: ${BRANCH}, result: ${CHART_VERSION}-${BRANCH}"
+          echo "Chart: ${CHART_NAME}, version: ${CHART_VERSION}, branch: ${BRANCH}, package: ${CHART_VERSION}-${BRANCH}"
 
       - name: Log in to GHCR
         run: |
@@ -64,4 +66,4 @@ jobs:
         run: helm package . --version "${{ steps.version.outputs.version }}"
 
       - name: Push chart to GHCR
-        run: helm push universal-helm-chart-*.tgz oci://ghcr.io/purisev
+        run: helm push "${{ steps.version.outputs.chart_name }}-${{ steps.version.outputs.version }}.tgz" oci://ghcr.io/purisev
